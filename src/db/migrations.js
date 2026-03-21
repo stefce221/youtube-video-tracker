@@ -62,6 +62,12 @@ function runMigrations(db) {
     db.exec("ALTER TABLE videos ADD COLUMN duration TEXT DEFAULT NULL");
   }
 
+  // Migration: add published_at column if missing
+  const columnsAfterDuration = db.pragma('table_info(videos)').map((c) => c.name);
+  if (!columnsAfterDuration.includes('published_at')) {
+    db.exec("ALTER TABLE videos ADD COLUMN published_at TEXT DEFAULT NULL");
+  }
+
   // Migration: if videos table still has a `status` column, migrate to junction table
   if (columns.includes('status')) {
     const migrateTransaction = db.transaction(() => {

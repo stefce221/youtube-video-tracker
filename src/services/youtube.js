@@ -76,25 +76,27 @@ async function fetchVideoMetadata(videoId) {
     title: data.title,
     channelName: data.author_name,
     duration: null,
+    publishedAt: null,
   };
 
-  // Fetch duration from YouTube Data API v3 if key is available
+  // Fetch extra details from YouTube Data API v3 if key is available
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (apiKey) {
     try {
-      const durationData = await fetchVideoDuration(videoId, apiKey);
-      result.duration = durationData;
+      const extraData = await fetchVideoDetails(videoId, apiKey);
+      result.duration = extraData.duration;
+      result.publishedAt = extraData.publishedAt;
     } catch (err) {
-      console.error('Failed to fetch video duration:', err.message);
+      console.error('Failed to fetch video details:', err.message);
     }
   }
 
   return result;
 }
 
-async function fetchVideoDuration(videoId, apiKey) {
+async function fetchVideoDetails(videoId, apiKey) {
   const params = new URLSearchParams({
-    part: 'contentDetails',
+    part: 'contentDetails,snippet',
     id: videoId,
     key: apiKey,
   });
@@ -109,12 +111,17 @@ async function fetchVideoDuration(videoId, apiKey) {
   const data = await response.json();
 
   if (!data.items || data.items.length === 0) {
-    return null;
+    return { duration: null, publishedAt: null };
   }
 
-  const isoDuration = data.items[0].contentDetails.duration;
+  const item = data.items[0];
+  const isoDuration = item.contentDetails.duration;
   const totalSeconds = parseDuration(isoDuration);
-  return formatDuration(totalSeconds);
+
+  return {
+    duration: formatDuration(totalSeconds),
+    publishedAt: item.snippet.publishedAt || null,
+  };
 }
 
-module.exports = { extractVideoId, fetchVideoMetadata, fetchVideoDuration, formatDuration, parseDuration };
+module.exports = { extractVideoId, fetchVideoMetadata, fetchVideoDetails, formatDuration, parseDuration };

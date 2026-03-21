@@ -11,7 +11,7 @@ type: project
 **Stack:** Node.js + Express + SQLite (better-sqlite3) + vanilla HTML/CSS/JS
 
 **Features:**
-- Paste YouTube URL → auto-fetches title, channel, and duration via oEmbed + YouTube Data API v3
+- Paste YouTube URL → auto-fetches title, channel, duration, and publish date via oEmbed + YouTube Data API v3
 - Multi-category tagging (videos can belong to multiple categories simultaneously)
 - AND-based filtering (selecting "Watched" + "Claude" shows only videos in BOTH)
 - Custom categories (default: Not Watched, Watching, Watched — user can add/edit/delete)
@@ -47,7 +47,7 @@ type: project
 - `start.bat` — launcher (auto-minimizes CMD, starts server + Tailscale Funnel)
 
 **Database schema:**
-- `videos` — id, url, video_id, title, channel_name, comment, duration, created_at
+- `videos` — id, url, video_id, title, channel_name, comment, duration, published_at, created_at
 - `categories` — id, name, color, is_default, created_at
 - `video_categories` — video_id, category_id (junction table for many-to-many)
 - Default categories seeded on first run: Not Watched, Watching, Watched

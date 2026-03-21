@@ -56,7 +56,14 @@ function renderVideoList(videos, { onCategoryToggle, onDelete, onCommentChange }
 
     const channel = document.createElement('div');
     channel.className = 'video-channel';
-    channel.textContent = video.channel_name;
+    const channelParts = [video.channel_name];
+    if (video.published_at) {
+      const pubDate = new Date(video.published_at);
+      if (!isNaN(pubDate)) {
+        channelParts.push(`• Published ${pubDate.toLocaleDateString()}`);
+      }
+    }
+    channel.textContent = channelParts.join(' ');
 
     // Category tag chips
     const videoCatIds = new Set(video.categories.map((c) => c.id));

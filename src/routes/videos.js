@@ -56,6 +56,7 @@ router.post('/', async (req, res, next) => {
       title: metadata.title,
       channelName: metadata.channelName,
       duration: metadata.duration,
+      publishedAt: metadata.publishedAt,
     });
 
     res.status(201).json({ success: true, data: video, error: null });
@@ -191,7 +192,7 @@ router.get('/export', (req, res, next) => {
       version: 2,
       exportedAt: new Date().toISOString(),
       categories: categories.map(({ name, color, sort_order }) => ({ name, color, sort_order })),
-      videos: videos.map(({ url, video_id, title, channel_name, categories: cats, comment, duration, created_at }) => ({
+      videos: videos.map(({ url, video_id, title, channel_name, categories: cats, comment, duration, published_at, created_at }) => ({
         url,
         video_id,
         title,
@@ -199,6 +200,7 @@ router.get('/export', (req, res, next) => {
         categories: cats.map((c) => c.name),
         comment,
         duration,
+        published_at,
         created_at,
       })),
     };
