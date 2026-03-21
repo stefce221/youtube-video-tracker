@@ -4,6 +4,7 @@ const { PORT } = require('./config');
 const db = require('./db/connection');
 const { runMigrations } = require('./db/migrations');
 const videosRouter = require('./routes/videos');
+const categoriesRouter = require('./routes/categories');
 const { errorHandler } = require('./middleware/error-handler');
 const { authMiddleware, loginHandler } = require('./middleware/auth');
 
@@ -16,12 +17,13 @@ try {
 
 const app = express();
 
-app.use(express.json({ limit: '10kb' }));
+app.use(express.json({ limit: '5mb' }));
 app.use(authMiddleware);
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.post('/api/login', loginHandler);
 app.use('/api/videos', videosRouter);
+app.use('/api/categories', categoriesRouter);
 app.use(errorHandler);
 
 app.listen(PORT, () => {

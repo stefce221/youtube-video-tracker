@@ -82,4 +82,49 @@ const api = {
       method: 'DELETE',
     });
   },
+
+  // Categories
+  fetchCategories() {
+    return apiRequest('/api/categories');
+  },
+
+  addCategory(name, color) {
+    return apiRequest('/api/categories', {
+      method: 'POST',
+      body: JSON.stringify({ name, color }),
+    });
+  },
+
+  updateCategory(id, data) {
+    return apiRequest(`/api/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteCategory(id) {
+    return apiRequest(`/api/categories/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Export
+  async exportData() {
+    const token = getToken();
+    const response = await fetch(`${API_BASE}/export`, {
+      headers: { 'x-auth-token': token },
+    });
+    if (!response.ok) {
+      throw new Error('Export failed');
+    }
+    return response.json();
+  },
+
+  // Import
+  importData(data) {
+    return apiRequest(`${API_BASE}/import`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
 };

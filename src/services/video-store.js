@@ -43,4 +43,11 @@ function deleteVideo(id) {
   return result.changes > 0;
 }
 
-module.exports = { getAllVideos, findByVideoId, addVideo, updateStatus, updateComment, deleteVideo };
+function importVideo({ url, videoId, title, channelName, status, comment }) {
+  const stmt = db.prepare(
+    'INSERT INTO videos (url, video_id, title, channel_name, status, comment) VALUES (?, ?, ?, ?, ?, ?)'
+  );
+  stmt.run(url, videoId, title, channelName, status, comment);
+}
+
+module.exports = { getAllVideos, findByVideoId, addVideo, updateStatus, updateComment, deleteVideo, importVideo };

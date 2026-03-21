@@ -1,10 +1,24 @@
-const STATUS_LABELS = {
-  not_watched: 'Not Watched',
-  watching: 'Watching',
-  watched: 'Watched',
-};
+let categoryMap = {};
+let categoryList = [];
 
-const STATUSES = ['not_watched', 'watching', 'watched'];
+function setCategoryData(categories, map) {
+  categoryList = categories;
+  categoryMap = map;
+}
+
+function nameToSlug(name) {
+  return name.toLowerCase().replace(/\s+/g, '_');
+}
+
+function getStatusLabel(status) {
+  const cat = categoryMap[status];
+  return cat ? cat.name : status;
+}
+
+function getStatusColor(status) {
+  const cat = categoryMap[status];
+  return cat ? cat.color : '#aaaaaa';
+}
 
 function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) {
   const list = document.getElementById('video-list');
@@ -30,7 +44,10 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
     thumbnailLink.rel = 'noopener noreferrer';
     thumbnailLink.className = 'video-thumbnail';
     const img = document.createElement('img');
-    img.src = `https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`;
+    const safeId = /^[a-zA-Z0-9_-]{11}$/.test(video.video_id) ? video.video_id : '';
+    img.src = safeId
+      ? `https://img.youtube.com/vi/${safeId}/mqdefault.jpg`
+      : '';
     img.alt = video.title;
     img.loading = 'lazy';
     thumbnailLink.appendChild(img);
@@ -55,14 +72,24 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
 
     const select = document.createElement('select');
     select.className = 'status-select';
-    STATUSES.forEach((s) => {
+    const statusColor = getStatusColor(video.status);
+    select.style.borderColor = statusColor;
+    select.style.color = statusColor;
+
+    categoryList.forEach((cat) => {
+      const slug = nameToSlug(cat.name);
       const option = document.createElement('option');
-      option.value = s;
-      option.textContent = STATUS_LABELS[s];
-      if (s === video.status) option.selected = true;
+      option.value = slug;
+      option.textContent = cat.name;
+      if (slug === video.status) option.selected = true;
       select.appendChild(option);
     });
-    select.addEventListener('change', () => onStatusChange(video.id, select.value));
+    select.addEventListener('change', () => {
+      const newColor = getStatusColor(select.value);
+      select.style.borderColor = newColor;
+      select.style.color = newColor;
+      onStatusChange(video.id, select.value);
+    });
 
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'delete-btn';
@@ -71,7 +98,8 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
 
     const date = document.createElement('span');
     date.className = 'video-date';
-    date.textContent = `Added ${new Date(video.created_at + 'Z').toLocaleDateString()}`;
+    const parsed = new Date(video.created_at.endsWith('Z') ? video.created_at : video.created_at + 'Z');
+    date.textContent = `Added ${isNaN(parsed) ? '-' : parsed.toLocaleDateString()}`;
 
     meta.appendChild(select);
     meta.appendChild(deleteBtn);
@@ -103,16 +131,91 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
 }
 
 function renderStats(videos) {
-  document.getElementById('stat-total').textContent = videos.length;
-  document.getElementById('stat-not-watched').textContent = videos.filter(
-    (v) => v.status === 'not_watched'
-  ).length;
-  document.getElementById('stat-watching').textContent = videos.filter(
-    (v) => v.status === 'watching'
-  ).length;
-  document.getElementById('stat-watched').textContent = videos.filter(
-    (v) => v.status === 'watched'
-  ).length;
+  const statsBar = document.getElementById('stats-bar');
+  statsBar.innerHTML = '';
+
+  // Total stat
+  const totalStat = document.createElement('div');
+  totalStat.className = 'stat';
+  totalStat.innerHTML = `<span class="stat-count">${videos.length}</span><span class="stat-label">Total</span>`;
+  statsBar.appendChild(totalStat);
+
+  // Dynamic category stats
+  categoryList.forEach((cat) => {
+    const slug = nameToSlug(cat.name);
+    const count = videos.filter((v) => v.status === slug).length;
+    const stat = document.createElement('div');
+    stat.className = 'stat';
+    stat.innerHTML = `<span class="stat-count" style="color: ${cat.color}">${count}</span><span class="stat-label">${cat.name}</span>`;
+    statsBar.appendChild(stat);
+  });
+}
+
+function renderFilters(currentFilter, onFilterChange) {
+  const filtersSection = document.getElementById('filters-section');
+  filtersSection.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.className = `filter-btn${currentFilter === 'all' ? ' active' : ''}`;
+  allBtn.dataset.filter = 'all';
+  allBtn.textContent = 'All';
+  allBtn.addEventListener('click', () => onFilterChange('all'));
+  filtersSection.appendChild(allBtn);
+
+  categoryList.forEach((cat) => {
+    const slug = nameToSlug(cat.name);
+    const btn = document.createElement('button');
+    btn.className = `filter-btn${currentFilter === slug ? ' active' : ''}`;
+    btn.dataset.filter = slug;
+    btn.textContent = cat.name;
+    if (currentFilter === slug) {
+      btn.style.background = cat.color;
+      btn.style.borderColor = cat.color;
+    }
+    btn.addEventListener('click', () => onFilterChange(slug));
+    filtersSection.appendChild(btn);
+  });
+}
+
+function renderCategoryManager(categories, { onAdd, onUpdate, onDelete }) {
+  const container = document.getElementById('category-manager-list');
+  container.innerHTML = '';
+
+  categories.forEach((cat) => {
+    const row = document.createElement('div');
+    row.className = 'category-row';
+
+    const colorInput = document.createElement('input');
+    colorInput.type = 'color';
+    colorInput.className = 'category-color-input';
+    colorInput.value = cat.color;
+    colorInput.addEventListener('change', () => onUpdate(cat.id, { color: colorInput.value }));
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'category-name-input';
+    nameInput.value = cat.name;
+    let nameTimer = null;
+    nameInput.addEventListener('input', () => {
+      clearTimeout(nameTimer);
+      nameTimer = setTimeout(() => {
+        if (nameInput.value.trim()) {
+          onUpdate(cat.id, { name: nameInput.value.trim() });
+        }
+      }, 500);
+    });
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'category-delete-btn';
+    deleteBtn.textContent = 'X';
+    deleteBtn.title = 'Delete category';
+    deleteBtn.addEventListener('click', () => onDelete(cat.id));
+
+    row.appendChild(colorInput);
+    row.appendChild(nameInput);
+    row.appendChild(deleteBtn);
+    container.appendChild(row);
+  });
 }
 
 let notificationTimeout = null;

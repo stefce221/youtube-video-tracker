@@ -37,31 +37,29 @@
       </div>
     </section>
 
-    <section class="stats-bar" id="stats-bar">
-      <div class="stat">
-        <span class="stat-count" id="stat-total">0</span>
-        <span class="stat-label">Total</span>
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <button id="manage-categories-btn" class="toolbar-btn">Manage Categories</button>
       </div>
-      <div class="stat">
-        <span class="stat-count" id="stat-not-watched">0</span>
-        <span class="stat-label">Not Watched</span>
-      </div>
-      <div class="stat">
-        <span class="stat-count" id="stat-watching">0</span>
-        <span class="stat-label">Watching</span>
-      </div>
-      <div class="stat">
-        <span class="stat-count" id="stat-watched">0</span>
-        <span class="stat-label">Watched</span>
+      <div class="toolbar-right">
+        <button id="export-btn" class="toolbar-btn">Export</button>
+        <button id="import-btn" class="toolbar-btn">Import</button>
       </div>
     </section>
 
-    <section class="filters">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="not_watched">Not Watched</button>
-      <button class="filter-btn" data-filter="watching">Watching</button>
-      <button class="filter-btn" data-filter="watched">Watched</button>
+    <section id="category-manager" class="category-manager" style="display:none">
+      <h3>Categories</h3>
+      <div id="category-manager-list" class="category-manager-list"></div>
+      <div class="category-add-row">
+        <input type="color" id="new-category-color" value="#aaaaaa" class="category-color-input">
+        <input type="text" id="new-category-name" placeholder="New category name..." class="category-name-input">
+        <button id="add-category-btn" class="category-add-btn">Add</button>
+      </div>
     </section>
+
+    <section class="stats-bar" id="stats-bar"></section>
+
+    <section class="filters" id="filters-section"></section>
 
     <section id="video-list" class="video-list"></section>
 
