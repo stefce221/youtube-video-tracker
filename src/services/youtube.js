@@ -1,4 +1,4 @@
-const { OEMBED_BASE_URL, YOUTUBE_API_KEY } = require('../config');
+const { OEMBED_BASE_URL } = require('../config');
 
 const VIDEO_ID_PATTERNS = [
   /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
@@ -79,9 +79,10 @@ async function fetchVideoMetadata(videoId) {
   };
 
   // Fetch duration from YouTube Data API v3 if key is available
-  if (YOUTUBE_API_KEY) {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (apiKey) {
     try {
-      const durationData = await fetchVideoDuration(videoId);
+      const durationData = await fetchVideoDuration(videoId, apiKey);
       result.duration = durationData;
     } catch (err) {
       console.error('Failed to fetch video duration:', err.message);
@@ -91,11 +92,11 @@ async function fetchVideoMetadata(videoId) {
   return result;
 }
 
-async function fetchVideoDuration(videoId) {
+async function fetchVideoDuration(videoId, apiKey) {
   const params = new URLSearchParams({
     part: 'contentDetails',
     id: videoId,
-    key: YOUTUBE_API_KEY,
+    key: apiKey,
   });
   const url = `https://www.googleapis.com/youtube/v3/videos?${params}`;
 

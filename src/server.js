@@ -1,4 +1,5 @@
-require('dotenv').config();
+const dotenvPath = require('path');
+require('dotenv').config({ path: dotenvPath.join(__dirname, '..', '.env') });
 const express = require('express');
 const path = require('path');
 const { PORT } = require('./config');
