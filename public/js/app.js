@@ -1,5 +1,6 @@
 let allVideos = [];
 let activeFilters = new Set();
+let currentSort = 'added-desc';
 
 async function loadCategories() {
   try {
@@ -21,6 +22,54 @@ async function loadVideos() {
   }
 }
 
+function parseDurationToSeconds(durationStr) {
+  if (!durationStr) return 0;
+  const parts = durationStr.split(':').map(Number);
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] || 0;
+}
+
+function sortVideos(videos) {
+  const sorted = [...videos];
+  const [field, direction] = currentSort.split('-');
+  const dir = direction === 'asc' ? 1 : -1;
+
+  sorted.sort((a, b) => {
+    switch (field) {
+      case 'added': {
+        const dateA = new Date(a.created_at).getTime() || 0;
+        const dateB = new Date(b.created_at).getTime() || 0;
+        return (dateA - dateB) * dir;
+      }
+      case 'published': {
+        const dateA = new Date(a.published_at || 0).getTime() || 0;
+        const dateB = new Date(b.published_at || 0).getTime() || 0;
+        return (dateA - dateB) * dir;
+      }
+      case 'channel': {
+        const nameA = (a.channel_name || '').toLowerCase();
+        const nameB = (b.channel_name || '').toLowerCase();
+        return nameA.localeCompare(nameB) * dir;
+      }
+      case 'title': {
+        const titleA = (a.title || '').toLowerCase();
+        const titleB = (b.title || '').toLowerCase();
+        return titleA.localeCompare(titleB) * dir;
+      }
+      case 'duration': {
+        const durA = parseDurationToSeconds(a.duration);
+        const durB = parseDurationToSeconds(b.duration);
+        return (durA - durB) * dir;
+      }
+      default:
+        return 0;
+    }
+  });
+
+  return sorted;
+}
+
 function applyFilter() {
   const filtered = activeFilters.size === 0
     ? allVideos
@@ -32,7 +81,9 @@ function applyFilter() {
         return true;
       });
 
-  renderVideoList(filtered, {
+  const sorted = sortVideos(filtered);
+
+  renderVideoList(sorted, {
     onCategoryToggle: handleCategoryToggle,
     onDelete: handleDelete,
     onCommentChange: handleCommentChange,
@@ -259,6 +310,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('add-category-btn').addEventListener('click', handleAddCategory);
   document.getElementById('new-category-name').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') handleAddCategory();
+  });
+
+  // Sort
+  document.getElementById('sort-select').addEventListener('change', (e) => {
+    currentSort = e.target.value;
+    applyFilter();
   });
 
   // Export/Import

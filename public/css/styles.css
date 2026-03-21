@@ -134,11 +134,49 @@ header h1 {
   letter-spacing: 0.05em;
 }
 
+/* Sort & Filter */
+.sort-and-filter {
+  margin-bottom: 1.5rem;
+}
+
+.sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.sort-bar label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+#sort-select {
+  padding: 0.4rem 0.75rem;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+#sort-select:focus {
+  border-color: var(--accent);
+}
+
+#sort-select option {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
 /* Filters */
 .filters {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
   flex-wrap: wrap;
 }
 

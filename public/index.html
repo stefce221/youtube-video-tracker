@@ -59,7 +59,24 @@
 
     <section class="stats-bar" id="stats-bar"></section>
 
-    <section class="filters" id="filters-section"></section>
+    <section class="sort-and-filter">
+      <div class="sort-bar">
+        <label for="sort-select">Sort by:</label>
+        <select id="sort-select">
+          <option value="added-desc">Date Added (Newest)</option>
+          <option value="added-asc">Date Added (Oldest)</option>
+          <option value="published-desc">Published (Newest)</option>
+          <option value="published-asc">Published (Oldest)</option>
+          <option value="channel-asc">Channel (A–Z)</option>
+          <option value="channel-desc">Channel (Z–A)</option>
+          <option value="title-asc">Title (A–Z)</option>
+          <option value="title-desc">Title (Z–A)</option>
+          <option value="duration-desc">Duration (Longest)</option>
+          <option value="duration-asc">Duration (Shortest)</option>
+        </select>
+      </div>
+      <div class="filters" id="filters-section"></div>
+    </section>
 
     <section id="video-list" class="video-list"></section>
 
