@@ -41,11 +41,11 @@ function findById(id) {
   return attachCategories([video])[0];
 }
 
-function addVideo({ url, videoId, title, channelName }) {
+function addVideo({ url, videoId, title, channelName, duration }) {
   const stmt = db.prepare(
-    'INSERT INTO videos (url, video_id, title, channel_name) VALUES (?, ?, ?, ?)'
+    'INSERT INTO videos (url, video_id, title, channel_name, duration) VALUES (?, ?, ?, ?, ?)'
   );
-  const result = stmt.run(url, videoId, title, channelName);
+  const result = stmt.run(url, videoId, title, channelName, duration || null);
   const newId = result.lastInsertRowid;
 
   // Auto-assign "Not Watched" category if it exists

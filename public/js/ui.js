@@ -36,6 +36,13 @@ function renderVideoList(videos, { onCategoryToggle, onDelete, onCommentChange }
     img.loading = 'lazy';
     thumbnailLink.appendChild(img);
 
+    if (video.duration) {
+      const durationBadge = document.createElement('span');
+      durationBadge.className = 'video-duration';
+      durationBadge.textContent = video.duration;
+      thumbnailLink.appendChild(durationBadge);
+    }
+
     const info = document.createElement('div');
     info.className = 'video-info';
 

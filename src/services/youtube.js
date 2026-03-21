@@ -1,4 +1,4 @@
-const { OEMBED_BASE_URL } = require('../config');
+const { OEMBED_BASE_URL, YOUTUBE_API_KEY } = require('../config');
 
 const VIDEO_ID_PATTERNS = [
   /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
@@ -23,6 +23,34 @@ function extractVideoId(url) {
   return null;
 }
 
+/**
+ * Parse ISO 8601 duration (PT1H2M3S) to total seconds
+ */
+function parseDuration(isoDuration) {
+  if (!isoDuration) return 0;
+  const match = isoDuration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return 0;
+  const hours = parseInt(match[1] || '0', 10);
+  const minutes = parseInt(match[2] || '0', 10);
+  const seconds = parseInt(match[3] || '0', 10);
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+/**
+ * Format seconds to human-readable duration (e.g., "1:02:03" or "5:23")
+ */
+function formatDuration(totalSeconds) {
+  if (!totalSeconds || totalSeconds <= 0) return null;
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
 async function fetchVideoMetadata(videoId) {
   const params = new URLSearchParams({
     url: `https://www.youtube.com/watch?v=${videoId}`,
@@ -44,10 +72,48 @@ async function fetchVideoMetadata(videoId) {
 
   const data = await response.json();
 
-  return {
+  const result = {
     title: data.title,
     channelName: data.author_name,
+    duration: null,
   };
+
+  // Fetch duration from YouTube Data API v3 if key is available
+  if (YOUTUBE_API_KEY) {
+    try {
+      const durationData = await fetchVideoDuration(videoId);
+      result.duration = durationData;
+    } catch (err) {
+      console.error('Failed to fetch video duration:', err.message);
+    }
+  }
+
+  return result;
 }
 
-module.exports = { extractVideoId, fetchVideoMetadata };
+async function fetchVideoDuration(videoId) {
+  const params = new URLSearchParams({
+    part: 'contentDetails',
+    id: videoId,
+    key: YOUTUBE_API_KEY,
+  });
+  const url = `https://www.googleapis.com/youtube/v3/videos?${params}`;
+
+  const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+
+  if (!response.ok) {
+    throw new Error(`YouTube API error (status ${response.status})`);
+  }
+
+  const data = await response.json();
+
+  if (!data.items || data.items.length === 0) {
+    return null;
+  }
+
+  const isoDuration = data.items[0].contentDetails.duration;
+  const totalSeconds = parseDuration(isoDuration);
+  return formatDuration(totalSeconds);
+}
+
+module.exports = { extractVideoId, fetchVideoMetadata, fetchVideoDuration, formatDuration, parseDuration };

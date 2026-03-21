@@ -199,6 +199,7 @@ header h1 {
   border-radius: 6px;
   overflow: hidden;
   background: var(--bg-secondary);
+  position: relative;
 }
 
 .video-thumbnail img {
@@ -206,6 +207,19 @@ header h1 {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.video-duration {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px;
+  letter-spacing: 0.3px;
 }
 
 .video-info {

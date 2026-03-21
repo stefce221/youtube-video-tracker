@@ -57,6 +57,11 @@ function runMigrations(db) {
     db.exec("ALTER TABLE videos ADD COLUMN comment TEXT NOT NULL DEFAULT ''");
   }
 
+  // Migration: add duration column if missing
+  if (!columns.includes('duration')) {
+    db.exec("ALTER TABLE videos ADD COLUMN duration TEXT DEFAULT NULL");
+  }
+
   // Migration: if videos table still has a `status` column, migrate to junction table
   if (columns.includes('status')) {
     const migrateTransaction = db.transaction(() => {
