@@ -63,10 +63,15 @@ const api = {
     });
   },
 
-  updateVideoStatus(id, status) {
-    return apiRequest(`${API_BASE}/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
+  addVideoCategory(videoId, categoryId) {
+    return apiRequest(`${API_BASE}/${videoId}/categories/${categoryId}`, {
+      method: 'POST',
+    });
+  },
+
+  removeVideoCategory(videoId, categoryId) {
+    return apiRequest(`${API_BASE}/${videoId}/categories/${categoryId}`, {
+      method: 'DELETE',
     });
   },
 

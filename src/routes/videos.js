@@ -63,10 +63,12 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-router.patch('/:id/status', (req, res, next) => {
+// Add category to video
+router.post('/:id/categories/:categoryId', (req, res, next) => {
   try {
     const id = parseId(req.params.id);
-    if (!id) {
+    const categoryId = parseId(req.params.categoryId);
+    if (!id || !categoryId) {
       return res.status(400).json({
         success: false,
         data: null,
@@ -74,22 +76,40 @@ router.patch('/:id/status', (req, res, next) => {
       });
     }
 
-    const { status } = req.body;
-    const validStatuses = categoryStore.getValidStatuses();
-    if (!status || !validStatuses.includes(status)) {
-      return res.status(400).json({
-        success: false,
-        data: null,
-        error: `Invalid status. Must be one of: ${validStatuses.join(', ')}`,
-      });
-    }
-
-    const video = videoStore.updateStatus(id, status);
+    const video = videoStore.addVideoCategory(id, categoryId);
     if (!video) {
       return res.status(404).json({
         success: false,
         data: null,
         error: 'Video not found',
+      });
+    }
+
+    res.json({ success: true, data: video, error: null });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Remove category from video
+router.delete('/:id/categories/:categoryId', (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    const categoryId = parseId(req.params.categoryId);
+    if (!id || !categoryId) {
+      return res.status(400).json({
+        success: false,
+        data: null,
+        error: 'Invalid ID',
+      });
+    }
+
+    const video = videoStore.removeVideoCategory(id, categoryId);
+    if (!video) {
+      return res.status(404).json({
+        success: false,
+        data: null,
+        error: 'Video or category assignment not found',
       });
     }
 
@@ -167,15 +187,15 @@ router.get('/export', (req, res, next) => {
     const categories = categoryStore.getAllCategories();
 
     const exportData = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       categories: categories.map(({ name, color, sort_order }) => ({ name, color, sort_order })),
-      videos: videos.map(({ url, video_id, title, channel_name, status, comment, created_at }) => ({
+      videos: videos.map(({ url, video_id, title, channel_name, categories: cats, comment, created_at }) => ({
         url,
         video_id,
         title,
         channel_name,
-        status,
+        categories: cats.map((c) => c.name),
         comment,
         created_at,
       })),
@@ -189,10 +209,10 @@ router.get('/export', (req, res, next) => {
   }
 });
 
-// Import data from JSON
+// Import data from JSON (supports v1 with status and v2 with categories)
 router.post('/import', (req, res, next) => {
   try {
-    const { categories, videos } = req.body;
+    const { categories, videos, version } = req.body;
 
     if (!videos || !Array.isArray(videos)) {
       return res.status(400).json({
@@ -235,13 +255,28 @@ router.post('/import', (req, res, next) => {
         return;
       }
 
+      // Resolve category IDs
+      const categoryIds = [];
+      if (version >= 2 && v.categories && Array.isArray(v.categories)) {
+        // V2: categories is an array of names
+        v.categories.forEach((catName) => {
+          const cat = categoryStore.getCategoryByName(catName);
+          if (cat) categoryIds.push(cat.id);
+        });
+      } else if (v.status) {
+        // V1: status is a slug like "not_watched"
+        const allCats = categoryStore.getAllCategories();
+        const match = allCats.find((c) => c.name.toLowerCase().replace(/\s+/g, '_') === v.status);
+        if (match) categoryIds.push(match.id);
+      }
+
       videoStore.importVideo({
         url: v.url,
         videoId: v.video_id,
         title: v.title,
         channelName: v.channel_name,
-        status: v.status || 'not_watched',
         comment: v.comment || '',
+        categoryIds,
       });
       importedVideos++;
     });

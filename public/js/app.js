@@ -1,10 +1,10 @@
 let allVideos = [];
-let currentFilter = 'all';
+let activeFilters = new Set();
 
 async function loadCategories() {
   try {
-    const data = await api.fetchCategories();
-    setCategoryData(data.categories, data.categoryMap);
+    const categories = await api.fetchCategories();
+    setCategoryData(categories);
   } catch (err) {
     showNotification(err.message, 'error');
   }
@@ -14,7 +14,7 @@ async function loadVideos() {
   try {
     allVideos = await api.fetchVideos();
     renderStats(allVideos);
-    renderFilters(currentFilter, handleFilterChange);
+    renderFilters(activeFilters, handleFilterChange);
     applyFilter();
   } catch (err) {
     showNotification(err.message, 'error');
@@ -22,21 +22,34 @@ async function loadVideos() {
 }
 
 function applyFilter() {
-  const filtered =
-    currentFilter === 'all'
-      ? allVideos
-      : allVideos.filter((v) => v.status === currentFilter);
+  const filtered = activeFilters.size === 0
+    ? allVideos
+    : allVideos.filter((v) => {
+        const videoCatIds = new Set(v.categories.map((c) => c.id));
+        for (const filterId of activeFilters) {
+          if (!videoCatIds.has(filterId)) return false;
+        }
+        return true;
+      });
 
   renderVideoList(filtered, {
-    onStatusChange: handleStatusChange,
+    onCategoryToggle: handleCategoryToggle,
     onDelete: handleDelete,
     onCommentChange: handleCommentChange,
   });
 }
 
-function handleFilterChange(filter) {
-  currentFilter = filter;
-  renderFilters(currentFilter, handleFilterChange);
+function handleFilterChange(categoryId) {
+  if (categoryId === 'all') {
+    activeFilters.clear();
+  } else {
+    if (activeFilters.has(categoryId)) {
+      activeFilters.delete(categoryId);
+    } else {
+      activeFilters.add(categoryId);
+    }
+  }
+  renderFilters(activeFilters, handleFilterChange);
   applyFilter();
 }
 
@@ -62,9 +75,13 @@ async function handleAddVideo() {
   }
 }
 
-async function handleStatusChange(id, status) {
+async function handleCategoryToggle(videoId, categoryId, isActive) {
   try {
-    await api.updateVideoStatus(id, status);
+    if (isActive) {
+      await api.removeVideoCategory(videoId, categoryId);
+    } else {
+      await api.addVideoCategory(videoId, categoryId);
+    }
     await loadVideos();
   } catch (err) {
     showNotification(err.message, 'error');
@@ -137,6 +154,7 @@ async function handleDeleteCategory(id) {
   try {
     await api.deleteCategory(id);
     showNotification('Category deleted');
+    activeFilters.delete(id);
     await loadCategories();
     await loadCategoryManager();
     await loadVideos();

@@ -1,4 +1,11 @@
+function nameToSlug(name) {
+  return name.toLowerCase().replace(/\s+/g, '_');
+}
+
 function runMigrations(db) {
+  // Enable foreign key enforcement
+  db.pragma('foreign_keys = ON');
+
   // Create categories table
   db.exec(`
     CREATE TABLE IF NOT EXISTS categories (
@@ -19,7 +26,7 @@ function runMigrations(db) {
     insertCat.run('Watched', '#4ecca3', 2);
   }
 
-  // Create videos table (without CHECK constraint for dynamic categories)
+  // Create videos table (may already exist with or without status column)
   db.exec(`
     CREATE TABLE IF NOT EXISTS videos (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,9 +34,20 @@ function runMigrations(db) {
       video_id TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
       channel_name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'not_watched',
       comment TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+
+  // Create junction table for many-to-many video <-> category
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS video_categories (
+      video_id INTEGER NOT NULL,
+      category_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (video_id, category_id),
+      FOREIGN KEY (video_id) REFERENCES videos(id) ON DELETE CASCADE,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
     )
   `);
 
@@ -39,24 +57,43 @@ function runMigrations(db) {
     db.exec("ALTER TABLE videos ADD COLUMN comment TEXT NOT NULL DEFAULT ''");
   }
 
-  // Migration: remove CHECK constraint if present (recreate table without it)
-  const createSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='videos'").get();
-  if (createSql && createSql.sql && createSql.sql.includes('CHECK')) {
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS videos_new (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        url TEXT NOT NULL,
-        video_id TEXT NOT NULL UNIQUE,
-        title TEXT NOT NULL,
-        channel_name TEXT NOT NULL,
-        status TEXT NOT NULL DEFAULT 'not_watched',
-        comment TEXT NOT NULL DEFAULT '',
-        created_at TEXT NOT NULL DEFAULT (datetime('now'))
-      );
-      INSERT INTO videos_new SELECT * FROM videos;
-      DROP TABLE videos;
-      ALTER TABLE videos_new RENAME TO videos;
-    `);
+  // Migration: if videos table still has a `status` column, migrate to junction table
+  if (columns.includes('status')) {
+    const migrateTransaction = db.transaction(() => {
+      // Migrate existing status values to video_categories junction rows
+      const allVideos = db.prepare('SELECT id, status FROM videos').all();
+      const allCategories = db.prepare('SELECT id, name FROM categories').all();
+      const categoryBySlug = {};
+      allCategories.forEach((c) => {
+        categoryBySlug[nameToSlug(c.name)] = c.id;
+      });
+
+      const insertJunction = db.prepare('INSERT OR IGNORE INTO video_categories (video_id, category_id) VALUES (?, ?)');
+      allVideos.forEach((v) => {
+        const catId = categoryBySlug[v.status];
+        if (catId) {
+          insertJunction.run(v.id, catId);
+        }
+      });
+
+      // Recreate videos table without the status column
+      db.exec(`
+        CREATE TABLE videos_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          url TEXT NOT NULL,
+          video_id TEXT NOT NULL UNIQUE,
+          title TEXT NOT NULL,
+          channel_name TEXT NOT NULL,
+          comment TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        INSERT INTO videos_new (id, url, video_id, title, channel_name, comment, created_at)
+          SELECT id, url, video_id, title, channel_name, comment, created_at FROM videos;
+        DROP TABLE videos;
+        ALTER TABLE videos_new RENAME TO videos;
+      `);
+    });
+    migrateTransaction();
   }
 }
 

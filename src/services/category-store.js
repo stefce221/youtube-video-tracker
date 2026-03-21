@@ -50,38 +50,14 @@ function updateCategory(id, { name, color }) {
 }
 
 function deleteCategory(id) {
-  // Don't allow deleting if videos use this category
   const category = getCategoryById(id);
   if (!category) {
     return null;
   }
 
-  const slug = nameToSlug(category.name);
-  const videosUsing = db.prepare('SELECT COUNT(*) as count FROM videos WHERE status = ?').get(slug);
-  if (videosUsing.count > 0) {
-    return { error: `Cannot delete: ${videosUsing.count} video(s) use this category. Change their status first.` };
-  }
-
+  // CASCADE foreign key will clean up video_categories junction rows
   const result = db.prepare('DELETE FROM categories WHERE id = ?').run(id);
   return result.changes > 0 ? { success: true } : null;
-}
-
-function nameToSlug(name) {
-  return name.toLowerCase().replace(/\s+/g, '_');
-}
-
-function getValidStatuses() {
-  const categories = getAllCategories();
-  return categories.map((c) => nameToSlug(c.name));
-}
-
-function getCategoryMap() {
-  const categories = getAllCategories();
-  const map = {};
-  categories.forEach((c) => {
-    map[nameToSlug(c.name)] = { name: c.name, color: c.color };
-  });
-  return map;
 }
 
 module.exports = {
@@ -91,7 +67,4 @@ module.exports = {
   addCategory,
   updateCategory,
   deleteCategory,
-  nameToSlug,
-  getValidStatuses,
-  getCategoryMap,
 };

@@ -1,26 +1,10 @@
-let categoryMap = {};
 let categoryList = [];
 
-function setCategoryData(categories, map) {
+function setCategoryData(categories) {
   categoryList = categories;
-  categoryMap = map;
 }
 
-function nameToSlug(name) {
-  return name.toLowerCase().replace(/\s+/g, '_');
-}
-
-function getStatusLabel(status) {
-  const cat = categoryMap[status];
-  return cat ? cat.name : status;
-}
-
-function getStatusColor(status) {
-  const cat = categoryMap[status];
-  return cat ? cat.color : '#aaaaaa';
-}
-
-function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) {
+function renderVideoList(videos, { onCategoryToggle, onDelete, onCommentChange }) {
   const list = document.getElementById('video-list');
   const emptyState = document.getElementById('empty-state');
 
@@ -67,29 +51,24 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
     channel.className = 'video-channel';
     channel.textContent = video.channel_name;
 
-    const meta = document.createElement('div');
-    meta.className = 'video-meta';
-
-    const select = document.createElement('select');
-    select.className = 'status-select';
-    const statusColor = getStatusColor(video.status);
-    select.style.borderColor = statusColor;
-    select.style.color = statusColor;
+    // Category tag chips
+    const videoCatIds = new Set(video.categories.map((c) => c.id));
+    const tagsContainer = document.createElement('div');
+    tagsContainer.className = 'category-tags';
 
     categoryList.forEach((cat) => {
-      const slug = nameToSlug(cat.name);
-      const option = document.createElement('option');
-      option.value = slug;
-      option.textContent = cat.name;
-      if (slug === video.status) option.selected = true;
-      select.appendChild(option);
+      const tag = document.createElement('span');
+      const isActive = videoCatIds.has(cat.id);
+      tag.className = `category-tag${isActive ? ' active' : ''}`;
+      tag.textContent = cat.name;
+      tag.style.backgroundColor = cat.color;
+      tag.style.color = getContrastColor(cat.color);
+      tag.addEventListener('click', () => onCategoryToggle(video.id, cat.id, isActive));
+      tagsContainer.appendChild(tag);
     });
-    select.addEventListener('change', () => {
-      const newColor = getStatusColor(select.value);
-      select.style.borderColor = newColor;
-      select.style.color = newColor;
-      onStatusChange(video.id, select.value);
-    });
+
+    const meta = document.createElement('div');
+    meta.className = 'video-meta';
 
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'delete-btn';
@@ -101,7 +80,6 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
     const parsed = new Date(video.created_at.endsWith('Z') ? video.created_at : video.created_at + 'Z');
     date.textContent = `Added ${isNaN(parsed) ? '-' : parsed.toLocaleDateString()}`;
 
-    meta.appendChild(select);
     meta.appendChild(deleteBtn);
     meta.appendChild(date);
 
@@ -120,6 +98,7 @@ function renderVideoList(videos, { onStatusChange, onDelete, onCommentChange }) 
 
     info.appendChild(title);
     info.appendChild(channel);
+    info.appendChild(tagsContainer);
     info.appendChild(commentInput);
     info.appendChild(meta);
 
@@ -142,8 +121,7 @@ function renderStats(videos) {
 
   // Dynamic category stats
   categoryList.forEach((cat) => {
-    const slug = nameToSlug(cat.name);
-    const count = videos.filter((v) => v.status === slug).length;
+    const count = videos.filter((v) => v.categories.some((c) => c.id === cat.id)).length;
     const stat = document.createElement('div');
     stat.className = 'stat';
     stat.innerHTML = `<span class="stat-count" style="color: ${cat.color}">${count}</span><span class="stat-label">${cat.name}</span>`;
@@ -151,28 +129,27 @@ function renderStats(videos) {
   });
 }
 
-function renderFilters(currentFilter, onFilterChange) {
+function renderFilters(activeFilterIds, onFilterChange) {
   const filtersSection = document.getElementById('filters-section');
   filtersSection.innerHTML = '';
 
   const allBtn = document.createElement('button');
-  allBtn.className = `filter-btn${currentFilter === 'all' ? ' active' : ''}`;
-  allBtn.dataset.filter = 'all';
+  allBtn.className = `filter-btn${activeFilterIds.size === 0 ? ' active' : ''}`;
   allBtn.textContent = 'All';
   allBtn.addEventListener('click', () => onFilterChange('all'));
   filtersSection.appendChild(allBtn);
 
   categoryList.forEach((cat) => {
-    const slug = nameToSlug(cat.name);
     const btn = document.createElement('button');
-    btn.className = `filter-btn${currentFilter === slug ? ' active' : ''}`;
-    btn.dataset.filter = slug;
+    const isActive = activeFilterIds.has(cat.id);
+    btn.className = `filter-btn${isActive ? ' active' : ''}`;
     btn.textContent = cat.name;
-    if (currentFilter === slug) {
+    if (isActive) {
       btn.style.background = cat.color;
       btn.style.borderColor = cat.color;
+      btn.style.color = getContrastColor(cat.color);
     }
-    btn.addEventListener('click', () => onFilterChange(slug));
+    btn.addEventListener('click', () => onFilterChange(cat.id));
     filtersSection.appendChild(btn);
   });
 }
@@ -216,6 +193,15 @@ function renderCategoryManager(categories, { onAdd, onUpdate, onDelete }) {
     row.appendChild(deleteBtn);
     container.appendChild(row);
   });
+}
+
+// Returns black or white depending on background color brightness
+function getContrastColor(hexColor) {
+  const r = parseInt(hexColor.slice(1, 3), 16);
+  const g = parseInt(hexColor.slice(3, 5), 16);
+  const b = parseInt(hexColor.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? '#111111' : '#ffffff';
 }
 
 let notificationTimeout = null;

@@ -11,8 +11,7 @@ function parseId(id) {
 router.get('/', (req, res, next) => {
   try {
     const categories = categoryStore.getAllCategories();
-    const categoryMap = categoryStore.getCategoryMap();
-    res.json({ success: true, data: { categories, categoryMap }, error: null });
+    res.json({ success: true, data: categories, error: null });
   } catch (err) {
     next(err);
   }
@@ -124,14 +123,6 @@ router.delete('/:id', (req, res, next) => {
         success: false,
         data: null,
         error: 'Category not found',
-      });
-    }
-
-    if (result.error) {
-      return res.status(400).json({
-        success: false,
-        data: null,
-        error: result.error,
       });
     }
 

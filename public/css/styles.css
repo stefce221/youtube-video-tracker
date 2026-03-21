@@ -275,46 +275,34 @@ header h1 {
   color: var(--text-secondary);
 }
 
-/* Status Badge */
-.status-select {
-  padding: 0.3rem 0.5rem;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: 0.8rem;
-  cursor: pointer;
-  outline: none;
+/* Category Tags */
+.category-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
 }
 
-.status-select option {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.status-badge {
+.category-tag {
   display: inline-block;
-  padding: 0.2rem 0.6rem;
+  padding: 0.15rem 0.5rem;
   border-radius: 12px;
   font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  opacity: 0.3;
+  user-select: none;
 }
 
-.status-badge.not_watched {
-  background: rgba(170, 170, 170, 0.15);
-  color: var(--text-secondary);
+.category-tag.active {
+  opacity: 1;
 }
 
-.status-badge.watching {
-  background: rgba(249, 168, 37, 0.15);
-  color: var(--warning);
-}
-
-.status-badge.watched {
-  background: rgba(78, 204, 163, 0.15);
-  color: var(--success);
+.category-tag:hover {
+  opacity: 0.8;
+  transform: scale(1.05);
 }
 
 /* Delete Button */
