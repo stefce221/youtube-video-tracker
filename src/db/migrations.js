@@ -51,25 +51,10 @@ function runMigrations(db) {
     )
   `);
 
-  // Migration: add comment column if missing (from earlier version)
-  const columns = db.pragma('table_info(videos)').map((c) => c.name);
-  if (!columns.includes('comment')) {
-    db.exec("ALTER TABLE videos ADD COLUMN comment TEXT NOT NULL DEFAULT ''");
-  }
-
-  // Migration: add duration column if missing
-  if (!columns.includes('duration')) {
-    db.exec("ALTER TABLE videos ADD COLUMN duration TEXT DEFAULT NULL");
-  }
-
-  // Migration: add published_at column if missing
-  const columnsAfterDuration = db.pragma('table_info(videos)').map((c) => c.name);
-  if (!columnsAfterDuration.includes('published_at')) {
-    db.exec("ALTER TABLE videos ADD COLUMN published_at TEXT DEFAULT NULL");
-  }
-
   // Migration: if videos table still has a `status` column, migrate to junction table
-  if (columns.includes('status')) {
+  // This must run before column-addition migrations so the recreated table gets those columns too
+  const columnsInitial = db.pragma('table_info(videos)').map((c) => c.name);
+  if (columnsInitial.includes('status')) {
     const migrateTransaction = db.transaction(() => {
       // Migrate existing status values to video_categories junction rows
       const allVideos = db.prepare('SELECT id, status FROM videos').all();
@@ -105,6 +90,23 @@ function runMigrations(db) {
       `);
     });
     migrateTransaction();
+  }
+
+  // Migration: add comment column if missing (from earlier version)
+  const columns = db.pragma('table_info(videos)').map((c) => c.name);
+  if (!columns.includes('comment')) {
+    db.exec("ALTER TABLE videos ADD COLUMN comment TEXT NOT NULL DEFAULT ''");
+  }
+
+  // Migration: add duration column if missing
+  if (!columns.includes('duration')) {
+    db.exec("ALTER TABLE videos ADD COLUMN duration TEXT DEFAULT NULL");
+  }
+
+  // Migration: add published_at column if missing
+  const columnsAfterDuration = db.pragma('table_info(videos)').map((c) => c.name);
+  if (!columnsAfterDuration.includes('published_at')) {
+    db.exec("ALTER TABLE videos ADD COLUMN published_at TEXT DEFAULT NULL");
   }
 }
 
