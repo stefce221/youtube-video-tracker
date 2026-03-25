@@ -1,6 +1,7 @@
 let allVideos = [];
 let activeFilters = new Set();
 let currentSort = 'added-desc';
+let searchQuery = '';
 
 async function loadCategories() {
   try {
@@ -71,7 +72,7 @@ function sortVideos(videos) {
 }
 
 function applyFilter() {
-  const filtered = activeFilters.size === 0
+  let filtered = activeFilters.size === 0
     ? allVideos
     : allVideos.filter((v) => {
         const videoCatIds = new Set(v.categories.map((c) => c.id));
@@ -80,6 +81,14 @@ function applyFilter() {
         }
         return true;
       });
+
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter((v) =>
+      (v.title || '').toLowerCase().includes(q) ||
+      (v.channel_name || '').toLowerCase().includes(q)
+    );
+  }
 
   const sorted = sortVideos(filtered);
 
@@ -310,6 +319,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('add-category-btn').addEventListener('click', handleAddCategory);
   document.getElementById('new-category-name').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') handleAddCategory();
+  });
+
+  // Search
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim();
+    applyFilter();
   });
 
   // Sort
